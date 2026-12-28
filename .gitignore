@@ -2,3 +2,7 @@ android_app/.gradle/
 android_app/**/build/
 __pycache__/
 *.pyc
+out/
+exports/
+logs/
+backup/
