@@ -22,7 +22,6 @@ public class MainActivity extends ComponentActivity {
     private ExoPlayer player;
     private PlayerView preview;
     private TextView status;
-
     private ActivityResultLauncher<String> videoPicker;
 
     @Override
@@ -70,57 +69,46 @@ public class MainActivity extends ComponentActivity {
             new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1
             );
-
         previewParams.setMargins(0, 8, 0, 16);
         root.addView(preview, previewParams);
 
         Button choose = new Button(this);
         choose.setText("वीडियो चुनें");
-        choose.setOnClickListener(
-            v -> videoPicker.launch("video/*")
-        );
+        choose.setOnClickListener(v -> videoPicker.launch("video/*"));
         root.addView(choose);
-
-        Button stop = new Button(this);
-        stop.setText("वीडियो रोकें");
-        stop.setOnClickListener(v -> {
-            if (player != null) {
-                player.pause();
-                status.setText("वीडियो रुका हुआ है");
-            }
-        });
-        root.addView(stop);
-
-        player = new ExoPlayer.Builder(this).build();
-        preview.setPlayer(player);
 
         setContentView(root);
     }
 
     private void playVideo(Uri uri) {
-        if (player == null) return;
-
-        status.setText("वीडियो लोड हो रहा है...");
-
+        releasePlayer();
+        player = new ExoPlayer.Builder(this).build();
+        preview.setPlayer(player);
         player.setMediaItem(MediaItem.fromUri(uri));
         player.prepare();
         player.play();
-
         status.setText("वीडियो चल रहा है");
-        Toast.makeText(
-            this,
-            "Video Loaded",
-            Toast.LENGTH_SHORT
-        ).show();
+        Toast.makeText(this, "वीडियो लोड हो गया", Toast.LENGTH_SHORT).show();
     }
 
-    @Override
-    protected void onDestroy() {
+    private void releasePlayer() {
         if (player != null) {
             player.release();
             player = null;
         }
+    }
 
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (player != null) {
+            player.pause();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
         super.onDestroy();
+        releasePlayer();
     }
 }
