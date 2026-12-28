@@ -77,26 +77,38 @@ public class MainActivity extends ComponentActivity {
         choose.setOnClickListener(v -> videoPicker.launch("video/*"));
         root.addView(choose);
 
-        player = new ExoPlayer.Builder(this).build();
-        preview.setPlayer(player);
         setContentView(root);
     }
 
     private void playVideo(Uri uri) {
-        if (player == null) return;
-        status.setText(uri.toString());
+        releasePlayer();
+        player = new ExoPlayer.Builder(this).build();
+        preview.setPlayer(player);
         player.setMediaItem(MediaItem.fromUri(uri));
         player.prepare();
         player.play();
-        Toast.makeText(this, "Video loaded", Toast.LENGTH_SHORT).show();
+        status.setText("वीडियो चल रहा है");
+        Toast.makeText(this, "वीडियो लोड हो गया", Toast.LENGTH_SHORT).show();
+    }
+
+    private void releasePlayer() {
+        if (player != null) {
+            player.release();
+            player = null;
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (player != null) {
+            player.pause();
+        }
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (player != null) {
-            player.release();
-            player = null;
-        }
+        releasePlayer();
     }
 }
