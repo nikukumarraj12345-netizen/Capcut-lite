@@ -3,8 +3,6 @@ package com.capcutlite.editor;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.Handler;
-import android.widget.SeekBar;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -21,8 +19,9 @@ import androidx.media3.ui.PlayerView;
 
 public class MainActivity extends ComponentActivity {
 
-    private TextView timeLabel;
-private SeekBar timeline;
+    private ExoPlayer player;
+    private PlayerView preview;
+    private TextView status;
     private ActivityResultLauncher<String> videoPicker;
 
     @Override
@@ -77,20 +76,7 @@ private SeekBar timeline;
         choose.setText("वीडियो चुनें");
         choose.setOnClickListener(v -> videoPicker.launch("video/*"));
         root.addView(choose);
-Button play = new Button(this);
-play.setText("▶ वीडियो चलाएँ");
-play.setOnClickListener(v -> {
-    if (player != null) player.play();
-});
-root.addView(play);
 
-Button pause = new Button(this);
-pause.setText("Ⅱ वीडियो रोकें");
-pause.setOnClickListener(v -> {
-    if (player != null) player.pause();
-});
-root.addView(pause);
-      
         setContentView(root);
     }
 
