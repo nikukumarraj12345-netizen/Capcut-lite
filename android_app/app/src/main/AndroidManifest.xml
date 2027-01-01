@@ -10,6 +10,11 @@
         android:usesCleartextTraffic="false">
 
         <activity
+            android:name=".VideoEditorActivity"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+
+        <activity
             android:name=".MainActivity"
             android:screenOrientation="portrait"
             android:exported="true">

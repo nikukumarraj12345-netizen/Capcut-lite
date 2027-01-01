@@ -372,6 +372,11 @@ public class MainActivity extends ComponentActivity {
         note.setPadding(0, dp(16), 0, dp(10));
         root.addView(note);
 
+        Button editButton = makeButton("✂ Trim और Export खोलें");
+        root.addView(editButton);
+        editButton.setOnClickListener(v ->
+            startActivity(new Intent(this, VideoEditorActivity.class)));
+
         setContentView(root);
     }
 
