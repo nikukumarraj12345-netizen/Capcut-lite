@@ -173,7 +173,7 @@ public class MainActivity extends ComponentActivity {
                     runOnUiThread(() -> {
                         chatMessages.append("\\nAI: " + reply);
                         chatScroll.post(() ->
-                            chatScroll.fullScroll(View.FOCUS_DOWN));
+                            chatScroll.fullScroll(android.view.View.FOCUS_DOWN));
                         voiceAssistant.speak(reply);
                     });
                 }
