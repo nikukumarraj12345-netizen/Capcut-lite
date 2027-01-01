@@ -3,6 +3,11 @@ package com.capcutlite.editor;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.content.Intent;
+import android.speech.RecognizerIntent;
+import android.widget.EditText;
+import android.widget.ScrollView;
+import java.util.ArrayList;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -23,6 +28,12 @@ public class MainActivity extends ComponentActivity {
     private PlayerView preview;
     private TextView status;
     private ActivityResultLauncher<String> videoPicker;
+    private ActivityResultLauncher<Intent> speechLauncher;
+    private VoiceAssistant voiceAssistant;
+    private GeminiAssistant geminiAssistant;
+    private TextView chatMessages;
+    private EditText messageInput;
+    private ScrollView chatScroll;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -33,6 +44,25 @@ public class MainActivity extends ComponentActivity {
             uri -> {
                 if (uri != null) {
                     playVideo(uri);
+                }
+            }
+        );
+
+        voiceAssistant = new VoiceAssistant(this);
+        geminiAssistant = new GeminiAssistant();
+
+        speechLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                if (result.getResultCode() == RESULT_OK &&
+                    result.getData() != null) {
+                    ArrayList<String> words =
+                        result.getData().getStringArrayListExtra(
+                            RecognizerIntent.EXTRA_RESULTS
+                        );
+                    if (words != null && !words.isEmpty()) {
+                        messageInput.setText(words.get(0));
+                    }
                 }
             }
         );
@@ -77,7 +107,82 @@ public class MainActivity extends ComponentActivity {
         choose.setOnClickListener(v -> videoPicker.launch("video/*"));
         root.addView(choose);
 
+        TextView aiTitle = new TextView(this);
+        aiTitle.setText("AI ASSISTANT");
+        aiTitle.setTextColor(Color.WHITE);
+        aiTitle.setTextSize(18);
+        aiTitle.setPadding(8, 12, 8, 8);
+        root.addView(aiTitle);
+
+        chatMessages = new TextView(this);
+        chatMessages.setTextColor(Color.WHITE);
+        chatMessages.setText("नमस्ते! अपना सवाल लिखें या बोलें।");
+        chatMessages.setPadding(10, 8, 10, 8);
+
+        chatScroll = new ScrollView(this);
+        chatScroll.addView(chatMessages);
+        root.addView(chatScroll,
+            new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 110
+            ));
+
+        LinearLayout chatRow = new LinearLayout(this);
+        chatRow.setOrientation(LinearLayout.HORIZONTAL);
+
+        messageInput = new EditText(this);
+        messageInput.setSingleLine(true);
+        messageInput.setHint("यहाँ संदेश लिखें");
+        messageInput.setTextColor(Color.WHITE);
+        messageInput.setHintTextColor(Color.LTGRAY);
+        chatRow.addView(messageInput,
+            new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+
+        Button micButton = new Button(this);
+        micButton.setText("बोलें");
+        micButton.setOnClickListener(v ->
+            speechLauncher.launch(voiceAssistant.getSpeechIntent()));
+        chatRow.addView(micButton);
+
+        Button sendButton = new Button(this);
+        sendButton.setText("भेजें");
+        sendButton.setOnClickListener(v -> sendToAI());
+        chatRow.addView(sendButton);
+
+        root.addView(chatRow);
+
         setContentView(root);
+    }
+
+    private void sendToAI() {
+        String message = messageInput.getText().toString().trim();
+        if (message.isEmpty()) {
+            Toast.makeText(this, "पहले संदेश लिखें या बोलें",
+                Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        messageInput.setText("");
+        chatMessages.append("\\n\\nआप: " + message);
+
+        geminiAssistant.sendMessage(message,
+            new GeminiAssistant.Callback() {
+                @Override
+                public void onSuccess(String reply) {
+                    runOnUiThread(() -> {
+                        chatMessages.append("\\nAI: " + reply);
+                        chatScroll.post(() ->
+                            chatScroll.fullScroll(View.FOCUS_DOWN));
+                        voiceAssistant.speak(reply);
+                    });
+                }
+
+                @Override
+                public void onError(String error) {
+                    runOnUiThread(() ->
+                        chatMessages.append("\\nत्रुटि: " + error));
+                }
+            });
     }
 
     private void playVideo(Uri uri) {
@@ -110,5 +215,7 @@ public class MainActivity extends ComponentActivity {
     protected void onDestroy() {
         super.onDestroy();
         releasePlayer();
+        if (voiceAssistant != null) voiceAssistant.release();
+        if (geminiAssistant != null) geminiAssistant.shutdown();
     }
 }
